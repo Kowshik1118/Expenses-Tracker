@@ -1,0 +1,697 @@
+<!doctype html>
+
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+
+    <title>
+        Dashboard | ExpenseTrack
+    </title>
+
+    <link rel="stylesheet" href="{{url_for('static',filename='style.css')}}">
+
+    <script src="{{url_for('static',filename='theme.js')}}"></script>
+
+</head>
+
+
+<body>
+
+
+    <header>
+
+        <div class="logo">
+
+            💰 Expense<span>Track</span>
+
+        </div>
+
+
+        <div class="header-right">
+
+            <span>
+                Hi, <b>{{user_name}}</b>
+            </span>
+
+
+            <div class="theme-switch">
+
+                <button data-theme-btn="light" onclick="setExpenseTheme('light')">
+                    ☀️ Light
+                </button>
+
+
+                <button data-theme-btn="dark" onclick="setExpenseTheme('dark')">
+                    🌙 Dark
+                </button>
+
+
+                <button data-theme-btn="neon" onclick="setExpenseTheme('neon')">
+                    ⚡ Neon
+                </button>
+
+            </div>
+
+
+            <a href="{{url_for('logout')}}">
+                Logout
+            </a>
+
+        </div>
+
+    </header>
+
+
+    <main>
+
+
+        <!-- =========================================
+     WELCOME
+========================================= -->
+
+        <div class="welcome">
+
+            <div>
+
+                <small>
+                    PERSONAL FINANCE • SMART TRACKING
+                </small>
+
+                <h1>
+                    Expense Dashboard
+                </h1>
+
+                <p>
+                    Track your spending,
+                    set a warning limit
+                    and stay in control.
+                </p>
+
+            </div>
+
+
+            <a class="button" href="{{url_for('add_expense')}}">
+                ＋ Add Expense
+            </a>
+
+        </div>
+
+
+        <!-- =========================================
+     FLASH MESSAGES
+========================================= -->
+
+        {% with messages =
+        get_flashed_messages(
+        with_categories=true
+        )
+        %}
+
+        {% if messages %}
+
+        <div class="flash-stack">
+
+            {% for category, message in messages %}
+
+            <div class="flash {{category}}">
+
+                {{message}}
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+        {% endif %}
+
+        {% endwith %}
+
+
+        <!-- =========================================
+     BUDGET WARNING
+========================================= -->
+
+        <section class="budget-alert {{budget.level}}">
+
+
+            <div class="budget-alert-icon">
+
+                {% if budget.level == "danger" %}
+
+                🚨
+
+                {% elif budget.level == "warning" %}
+
+                ⚠️
+
+                {% else %}
+
+                🛡️
+
+                {% endif %}
+
+            </div>
+
+
+            <div class="budget-alert-main">
+
+
+                <div class="budget-alert-top">
+
+
+                    <div>
+
+                        <h2>
+                            Monthly Budget Reminder
+                        </h2>
+
+
+                        <p>
+                            {{budget.message}}
+                        </p>
+
+                    </div>
+
+
+                    <strong>
+
+                        ₹{{"%.2f"|format(
+                        budget.month_total
+                        )}}
+
+                        /
+
+                        ₹{{"%.2f"|format(
+                        budget.limit
+                        )}}
+
+                    </strong>
+
+
+                </div>
+
+
+                <div class="progress">
+
+                    {% set fill_width = [budget.percent, 100] | min %}
+                    <div class="progress-fill {{budget.level}}" data-percent="{{ fill_width }}"></div>
+
+                </div>
+
+
+                <div class="budget-meta">
+
+                    <span>
+
+                        Warning at
+                        {{budget.warning_percent}}%
+
+                    </span>
+
+
+                    <span>
+
+                        {{ "%.0f"|format(
+                        budget.percent
+                        ) }}% used
+
+                    </span>
+
+                </div>
+
+
+            </div>
+
+        </section>
+
+
+        <!-- =========================================
+     BUDGET SETTINGS
+========================================= -->
+
+        <section class="budget-settings panel">
+
+
+            <div>
+
+                <h2>
+                    🎯 Warning Limit &
+                    Extra Expense Reminder
+                </h2>
+
+
+                <p>
+
+                    Set your monthly spending limit.
+                    ExpenseTrack warns you before
+                    and after you cross it.
+
+                </p>
+
+            </div>
+
+
+            <form method="post" action="{{url_for('budget')}}" class="budget-form">
+
+
+                <label>
+
+                    Monthly Limit (₹)
+
+
+                    <input type="number" name="monthly_limit" min="1" step="0.01" value="{{budget.limit}}" required>
+
+                </label>
+
+
+                <label>
+
+                    Warning At (%)
+
+
+                    <input type="number" name="warning_percent" min="1" max="100" value="{{budget.warning_percent}}"
+                        required>
+
+                </label>
+
+
+                <button class="button" type="submit">
+                    💾 Save Limit
+                </button>
+
+
+            </form>
+
+
+            <div class="reminder-note">
+
+                🔔
+
+                <b>Reminder:</b>
+
+                If a new expense takes you
+                above your limit, the dashboard
+                shows an
+
+                <b>
+                    extra expense warning
+                </b>
+
+                with the amount you went over.
+
+            </div>
+
+
+        </section>
+
+
+        <!-- =========================================
+     STATISTICS
+========================================= -->
+
+        <section class="stats">
+
+
+            <div>
+
+                <span>💳</span>
+
+                <p>
+                    Total Expenses
+                </p>
+
+                <h2>
+                    ₹{{"%.2f"|format(total)}}
+                </h2>
+
+            </div>
+
+
+            <div>
+
+                <span>📅</span>
+
+                <p>
+                    This Month
+                </p>
+
+                <h2>
+                    ₹{{"%.2f"|format(month)}}
+                </h2>
+
+            </div>
+
+
+            <div>
+
+                <span>🧾</span>
+
+                <p>
+                    Transactions
+                </p>
+
+                <h2>
+                    {{expenses|length}}
+                </h2>
+
+            </div>
+
+
+        </section>
+
+
+        <!-- =========================================
+     RECENT EXPENSES
+========================================= -->
+
+        <section class="panel">
+
+
+            <div class="panel-title">
+
+                <div>
+
+                    <h2>
+                        ✨ Recent Expenses
+                    </h2>
+
+                    <p>
+                        Your latest transactions
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            {% if expenses %}
+
+
+            <div class="table">
+
+                <table>
+
+
+                    <tr>
+
+                        <th>
+                            Expense
+                        </th>
+
+                        <th>
+                            Category
+                        </th>
+
+                        <th>
+                            Date
+                        </th>
+
+                        <th>
+                            Amount
+                        </th>
+
+                        <th>
+                            Action
+                        </th>
+
+                    </tr>
+
+
+                    {% for e in expenses %}
+
+
+                    {% set em = {
+
+                    'Food':'🍔',
+
+                    'Travel':'🚗',
+
+                    'Shopping':'🛍️',
+
+                    'Bills':'💡',
+
+                    'Education':'📚',
+
+                    'Health':'❤️',
+
+                    'Entertainment':'🎬',
+
+                    'Other':'📦'
+
+                    } %}
+
+
+                    <tr>
+
+
+                        <td>
+
+                            <b>
+                                {{e['title']}}
+                            </b>
+
+
+                            {% if e['note'] %}
+
+                            <small>
+                                {{e['note']}}
+                            </small>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <td>
+
+                            <span class="tag">
+
+                                {{em.get(
+                                e['category'],
+                                '📦'
+                                )}}
+
+                                {{e['category']}}
+
+                            </span>
+
+                        </td>
+
+
+                        <td>
+
+                            📅
+
+                            {{e['expense_date']}}
+
+                        </td>
+
+
+                        <td class="amount">
+
+                            ₹{{"%.2f"|format(
+                            e['amount']
+                            )}}
+
+                        </td>
+
+
+                        <td>
+
+                            <a href="{{url_for(
+        'edit_expense',
+        id=e['id']
+    )}}">
+                                ✏️
+                            </a>
+
+
+                            <form class="inline" method="post" action="{{url_for(
+        'delete_expense',
+        id=e['id']
+    )}}" onsubmit="return confirm(
+        'Delete this expense?'
+    )">
+
+                                <button class="delete">
+                                    🗑️
+                                </button>
+
+                            </form>
+
+
+                        </td>
+
+
+                    </tr>
+
+
+                    {% endfor %}
+
+
+                </table>
+
+            </div>
+
+
+            {% else %}
+
+
+            <div class="empty">
+
+                🧾
+
+                <h3>
+                    No expenses yet
+                </h3>
+
+                <p>
+                    Add your first expense.
+                </p>
+
+
+                <a class="button" href="{{url_for('add_expense')}}">
+                    Add Expense
+                </a>
+
+            </div>
+
+
+            {% endif %}
+
+
+        </section>
+
+
+        <!-- =========================================
+     CATEGORY SUMMARY
+========================================= -->
+
+        {% if categories %}
+
+
+        <section class="panel">
+
+            <h2>
+                🎨 Spending by Category
+            </h2>
+
+            <p>
+                See where your money is going.
+            </p>
+
+
+            <div class="cats">
+
+
+                {% for c in categories %}
+
+
+                {% set key =
+                c['category'].lower()
+                %}
+
+
+                {% set em = {
+
+                'food':'🍔',
+
+                'travel':'🚗',
+
+                'shopping':'🛍️',
+
+                'bills':'💡',
+
+                'education':'📚',
+
+                'health':'❤️',
+
+                'entertainment':'🎬',
+
+                'other':'📦'
+
+                } %}
+
+
+                <div class="cat-{{
+        key
+        if key in [
+            'food',
+            'travel',
+            'shopping',
+            'bills',
+            'education',
+            'health',
+            'entertainment',
+            'other'
+        ]
+        else 'other'
+    }}">
+
+
+                    <span class="cat-name">
+
+                        <span class="cat-emoji">
+
+                            {{em.get(
+                            key,
+                            '📦'
+                            )}}
+
+                        </span>
+
+
+                        {{c['category']}}
+
+                    </span>
+
+
+                    <span class="cat-amount">
+
+                        ₹{{"%.2f"|format(
+                        c['total']
+                        )}}
+
+                    </span>
+
+
+                </div>
+
+
+                {% endfor %}
+
+
+            </div>
+
+
+        </section>
+
+
+        {% endif %}
+
+
+    </main>
+
+
+    <footer>
+
+        💜 ExpenseTrack •
+        Web Technology Project
+
+    </footer>
+
+
+    <script>
+        document.querySelectorAll('.progress-fill[data-percent]').forEach(function (el) {
+            el.style.width = el.getAttribute('data-percent') + '%';
+        });
+    </script>
+
+</body>
+
+</html>
